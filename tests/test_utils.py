@@ -13,7 +13,7 @@ from molfeat.utils import datatype
 from molfeat.utils import commons
 from molfeat.utils.cache import CacheList, DataCache
 from molfeat.utils.cache import FileCache
-from molfeat.utils.pooler import Pooling
+from molfeat.utils.pooler import HFPooler, Pooling
 from molfeat.trans.fp import FPVecTransformer
 
 
@@ -87,6 +87,16 @@ class TestUtils(ut.TestCase):
         values = torch.tensor([[1.0, 5.0], [9.0, 2.0], [3.0, 7.0]])
 
         torch.testing.assert_close(Pooling(dim=0, name="max")(values), torch.tensor([9.0, 7.0]))
+
+    def test_hf_pooler_can_include_padding(self):
+        values = torch.tensor([[[1.0], [2.0], [9.0]]])
+        inputs = torch.tensor([[1, 2, 0]])
+        pooler = HFPooler({"pad_token_id": 0})
+
+        torch.testing.assert_close(
+            pooler(values, inputs, ignore_padding=False), torch.tensor([[4.0]])
+        )
+        torch.testing.assert_close(pooler(values, inputs), torch.tensor([[1.5]]))
 
     def test_one_hot(self):
         val1 = 1

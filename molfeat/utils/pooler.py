@@ -113,7 +113,7 @@ class HFPooler(nn.Module):
         """
         if mask is None and ignore_padding:
             mask = inputs.ne(self.config.get("pad_token_id"))
-        if mask.ndim == 2:
+        if mask is not None and mask.ndim == 2:
             mask = mask.unsqueeze(-1)  # B, S, 1
         return self.pooling(h, indices=None, mask=mask)
 
