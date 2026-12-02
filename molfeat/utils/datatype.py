@@ -114,10 +114,12 @@ def to_numpy(x, copy=False, dtype=None):
     elif isinstance(x, ExplicitBitVect):
         x = dm.fp_to_array(x)
     elif hasattr(x, "GetNonzeroElements"):
-        # one of the other rdkit type
+        # RDKit sparse integer vector.
         tmp = np.zeros(x.GetLength())
-        bit_idx, values = np.array(list(x.GetNonzeroElements().items())).T
-        tmp[bit_idx] = values
+        elements = x.GetNonzeroElements()
+        if elements:
+            bit_idx, values = np.array(list(elements.items())).T
+            tmp[bit_idx] = values
         x = tmp
     else:
         x = np.asarray(x)

@@ -60,6 +60,18 @@ class TestUtils(ut.TestCase):
         np.testing.assert_array_equal(folded, expected)
         self.assertEqual(folded.dtype, np.dtype(float))
 
+    def test_to_numpy_empty_count_fingerprint(self):
+        expected = np.zeros(8, dtype=float)
+        fingerprint = datatype.to_fp(expected, bitvect=False)
+
+        np.testing.assert_array_equal(datatype.to_numpy(fingerprint), expected)
+
+    def test_to_numpy_populated_count_fingerprint(self):
+        expected = np.array([0, 3, 0, 1], dtype=float)
+        fingerprint = datatype.to_fp(expected, bitvect=False)
+
+        np.testing.assert_array_equal(datatype.to_numpy(fingerprint), expected)
+
     def test_cast(self):
         arr1 = np.random.randn(5, 1)
         dict1 = dict(test=np.array([2, 3, 1]))
