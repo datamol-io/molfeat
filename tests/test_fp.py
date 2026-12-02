@@ -259,6 +259,37 @@ class TestMolTransformer(ut.TestCase):
         self.assertEqual(len(concat_transf), 2)
         self.assertEqual(concat_transf.length, expected_length)
 
+    def test_concat_aligns_rows_after_ignored_errors(self):
+        left = FPVecTransformer("ecfp", length=1)
+        right = FPVecTransformer("ecfp", length=1)
+        left.featurizer = lambda mol: np.array([{2: 11, 3: 12}[mol.GetNumAtoms()]])
+        right.featurizer = lambda mol: np.array([{3: 21, 4: 22}[mol.GetNumAtoms()]])
+        concat = FeatConcat([left, right])
+
+        features, ids = concat(["CC", "CCC", "CCCC"], ignore_errors=True)
+
+        self.assertEqual(ids, [1])
+        np.testing.assert_array_equal(features, [[12, 21]])
+
+    def test_concat_returns_empty_frame_when_no_molecule_has_all_features(self):
+        concat = FeatConcat(
+            [FPVecTransformer("usr"), FPVecTransformer("ecfp", length=4)], dtype="df"
+        )
+
+        features, ids = concat(["CCC"], ignore_errors=True, enforce_dtype=True)
+
+        self.assertEqual(ids, [])
+        pd.testing.assert_frame_equal(features, pd.DataFrame(columns=concat.columns, dtype=float))
+
+    def test_concat_raises_for_all_nan_features_in_strict_mode(self):
+        left = FPVecTransformer("ecfp", length=1)
+        right = FPVecTransformer("ecfp", length=1)
+        right.featurizer = lambda mol: np.array([np.nan if mol.GetNumAtoms() == 2 else 1])
+        concat = FeatConcat([left, right])
+
+        with self.assertRaisesRegex(ValueError, "Cannot transform molecule at index 0"):
+            concat(["CC", "CCC"])
+
     def test_concat_str_callable(self):
         transf1 = FPVecTransformer("maccs", length=512)
         transf2 = "rdkit"

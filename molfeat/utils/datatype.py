@@ -250,7 +250,9 @@ def cast(fp, dtype: Optional[Callable] = None, columns: Optional[Iterable] = Non
         else:
             fp = to_tensor(fp, dtype=dtype)
     elif dtype in [pd.DataFrame, "dataframe", "pandas", "df"]:
-        fp = [feat if feat is not None else [] for feat in fp]
+        # Keep the column count of an empty feature matrix.
+        if not (isinstance(fp, np.ndarray) and fp.ndim == 2 and len(fp) == 0):
+            fp = [feat if feat is not None else [] for feat in fp]
         fp = pd.DataFrame(fp)
         if columns is not None:
             fp.columns = columns

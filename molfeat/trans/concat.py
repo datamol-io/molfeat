@@ -199,20 +199,26 @@ class FeatConcat(list, BaseEstimator):
                 Indices of successful featurization given the original molecule input.
         """
 
-        fps = []
-        valid_idx = np.zeros(len(mols))
-        for _, transf in enumerate(self):
+        blocks = []
+        valid_counts = np.zeros(len(mols), dtype=int)
+        for transf in self:
             fp = transf.transform(mols, ignore_errors=ignore_errors, **kwargs)
             fp, idx = transf._filter_none(fp)
-            fps.append(fp)
-            valid_idx[idx] += 1  # increase counter of valids
-        valid_idx = np.nonzero(valid_idx == len(self))[0]
-        fps = np.concatenate(fps, axis=1)
+            blocks.append((fp, idx))
+            valid_counts[idx] += 1
+        valid_rows = valid_counts == len(self)
+        if not ignore_errors and not valid_rows.all():
+            failed_idx = np.flatnonzero(~valid_rows)[0]
+            raise ValueError(f"Cannot transform molecule at index {failed_idx}.")
+        if valid_rows.any():
+            fps = np.concatenate([np.asarray(fp)[valid_rows[idx]] for fp, idx in blocks], axis=1)
+        else:
+            fps = np.empty((0, self.length))
         if self.dtype is not None and enforce_dtype:
             fps = datatype.cast(fps, dtype=self.dtype, columns=self.columns)
         if not ignore_errors:
             return fps
-        return fps, list(valid_idx)
+        return fps, list(np.flatnonzero(valid_rows))
 
     def fit_transform(
         self,
