@@ -212,18 +212,19 @@ class GPTPooler(nn.Module):
         Returns:
             pooled_output: pooled representation of the input sequence
         """
-        batch_size, sequence_lengths = inputs.shape[:2]
+        batch_size, sequence_length = inputs.shape[:2]
 
         assert (
             self.pad_token_id is not None or batch_size == 1
         ), "Cannot handle batch sizes > 1 if no padding token is defined."
         if self.pad_token_id is None:
-            sequence_lengths = -1
+            last_token = -1
             logger.warning(
                 f"{self.__class__.__name__} will not detect padding tokens in `inputs_embeds`. Results may be "
                 f"unexpected if using padding tokens in conjunction with `inputs_embeds.`"
             )
         else:
-            sequence_lengths = torch.ne(inputs, self.pad_token_id).sum(-1) - 1
-        pooled_output = h[torch.arange(batch_size), sequence_lengths]
+            positions = torch.arange(sequence_length, device=inputs.device)
+            last_token = torch.where(inputs.ne(self.pad_token_id), positions, -1).amax(dim=-1)
+        pooled_output = h[torch.arange(batch_size, device=h.device), last_token]
         return pooled_output

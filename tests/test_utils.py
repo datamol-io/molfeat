@@ -69,6 +69,15 @@ class TestUtils(ut.TestCase):
         self.assertIsNone(datatype.cast(arr2, int))
         self.assertListEqual(list(datatype.cast(dict1, list)["test"]), list(dict1["test"]))
 
+    def test_gpt_pooler_selects_last_nonpadding_token(self):
+        from molfeat.utils.pooler import GPTPooler
+
+        values = torch.tensor([[[90.0], [91.0], [1.0], [2.0]], [[3.0], [4.0], [90.0], [91.0]]])
+        inputs = torch.tensor([[0, 0, 1, 2], [3, 4, 0, 0]])
+        pooler = GPTPooler({"pad_token_id": 0})
+
+        torch.testing.assert_close(pooler(values, inputs), torch.tensor([[2.0], [4.0]]))
+
     def test_pooling_masks(self):
         values = torch.tensor([[[1.0, 5.0], [9.0, 2.0], [3.0, 7.0]]])
         mask = torch.tensor([[1, 0, 1]])
